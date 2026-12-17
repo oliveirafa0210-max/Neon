@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Camera, Minus, Pencil, Search, Trash2, MapPin, Hash, PackagePlus } from 'lucide-react'
+import { Camera, Minus, Pencil, Search, Trash2, Hash, PackagePlus, Store } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Batch } from '../lib/types'
 import { daysUntil, daysLabel, fmtDate, type Prazos } from '../lib/utils'
@@ -248,16 +248,25 @@ export default function Dashboard({ name, onNew }: Props) {
                     <div className="font-semibold">{fmtDate(b.expiration_date)}</div>
                     <div className={'text-xs font-semibold ' + (d < 0 ? 'text-red-600' : 'text-slate-500')}>{daysLabel(d)}</div>
                   </div>
-                  <div className="flex items-center gap-1 text-slate-600"><MapPin size={14} />{b.location || '—'}</div>
-                  <div className="flex items-center gap-1 text-slate-600"><Hash size={14} />Lote: {b.batch_number || '—'}</div>
                 </div>
 
-                <div className="mt-2 space-y-0.5 text-xs text-slate-500">
-                  <div>Cadastrado por: <strong className="text-slate-700">{b.created_by || '—'}</strong></div>
-                  {b.updated_by && (
-                    <div>Última alteração: <strong className="text-primary">{b.updated_by}</strong> ({fmtDateTime(b.updated_at)})</div>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50/70 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-1.5 text-slate-700">
+                    <Store size={14} className="text-primary" />
+                    Cadastrado por: <strong className="text-slate-900">{b.created_by || '—'}</strong>
+                  </div>
+                  {b.batch_number && (
+                    <div className="flex items-center gap-1 text-slate-500">
+                      <Hash size={13} /> Lote: {b.batch_number}
+                    </div>
                   )}
                 </div>
+
+                {b.updated_by && (
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    Última edição/baixa: <strong className="text-primary">{b.updated_by}</strong> ({fmtDateTime(b.updated_at)})
+                  </p>
+                )}
 
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <button onClick={() => baixa(b)} className="btn-primary !py-3 !text-sm"><Minus size={16} /> Dar Baixa (-1)</button>
