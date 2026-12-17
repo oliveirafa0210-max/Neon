@@ -6,12 +6,13 @@ import { LOCATIONS, UNIT_TYPES } from '../lib/utils'
 
 interface Props {
   batch: Batch
+  userName: string
   onSaved: () => void
   onClose: () => void
   onError: (msg: string) => void
 }
 
-export default function EditBatchModal({ batch, onSaved, onClose, onError }: Props) {
+export default function EditBatchModal({ batch, userName, onSaved, onClose, onError }: Props) {
   const [date, setDate] = useState(batch.expiration_date)
   const [qty, setQty] = useState(String(batch.quantity))
   const [unit, setUnit] = useState(batch.unit_type || UNIT_TYPES[0])
@@ -32,6 +33,8 @@ export default function EditBatchModal({ batch, onSaved, onClose, onError }: Pro
         unit_type: unit,
         location: location || null,
         batch_number: lot || null,
+        updated_by: userName,
+        updated_at: new Date().toISOString(),
       })
       .eq('id', batch.id)
     setSaving(false)
@@ -65,7 +68,7 @@ export default function EditBatchModal({ batch, onSaved, onClose, onError }: Pro
             <div className="grid grid-cols-2 gap-2">
               {UNIT_TYPES.map((u) => (
                 <button key={u} type="button" onClick={() => setUnit(u)}
-                  className={`rounded-2xl border px-3 py-3 text-sm font-semibold ${unit === u ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 bg-white text-slate-600'}`}>
+                  className={'rounded-2xl border px-3 py-3 text-sm font-semibold ' + (unit === u ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 bg-white text-slate-600')}>
                   {u}
                 </button>
               ))}
@@ -76,7 +79,7 @@ export default function EditBatchModal({ batch, onSaved, onClose, onError }: Pro
             <div className="mb-2 flex flex-wrap gap-2">
               {LOCATIONS.map((l) => (
                 <button key={l} type="button" onClick={() => setLocation(l)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-medium ${location === l ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600'}`}>
+                  className={'rounded-full border px-3 py-1.5 text-xs font-medium ' + (location === l ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600')}>
                   {l}
                 </button>
               ))}
