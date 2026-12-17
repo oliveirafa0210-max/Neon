@@ -1,0 +1,16 @@
+{
+  "name": "NEON Validade - Controle de Estoque",
+  "short_name": "NEON Validade",
+  "description": "Controle de validade e estoque da NEON Distribuidora",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0077E6",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/logo.png", "sizes": "775x775", "type": "image/png", "purpose": "any" },
+    { "src": "/logo.png", "sizes": "775x775", "type": "image/png", "purpose": "maskable" }
+  ]
+}
