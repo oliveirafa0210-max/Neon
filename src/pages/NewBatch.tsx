@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Camera, Minus, Plus, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Category, Product } from '../lib/types'
-import { LOCATIONS, UNIT_TYPES } from '../lib/utils'
+import { UNIT_TYPES } from '../lib/utils'
 import { useAuth } from '../context/AuthContext'
 import BarcodeScanner from '../components/BarcodeScanner'
 
@@ -25,7 +25,6 @@ export default function NewBatch({ initialProduct, onSaved, onFlash }: Props) {
   const [unit, setUnit] = useState(UNIT_TYPES[0])
   const [expiration, setExpiration] = useState('')
   const [lot, setLot] = useState('')
-  const [location, setLocation] = useState('')
   const [scanning, setScanning] = useState(false)
   const [lookup, setLookup] = useState('')
   const [saving, setSaving] = useState(false)
@@ -97,7 +96,6 @@ export default function NewBatch({ initialProduct, onSaved, onFlash }: Props) {
       unit_type: unit,
       expiration_date: expiration,
       batch_number: lot.trim() || null,
-      location: location || null,
       created_by: userName || null,
     })
     setSaving(false)
@@ -105,7 +103,7 @@ export default function NewBatch({ initialProduct, onSaved, onFlash }: Props) {
 
     onFlash('Lote cadastrado com sucesso!')
     setProductId(null); setBarcode(''); setProductName(''); setCategory('')
-    setQty(1); setExpiration(''); setLot(''); setLocation(''); setLookup('')
+    setQty(1); setExpiration(''); setLot(''); setLookup('')
     onSaved()
   }
 
@@ -153,19 +151,6 @@ export default function NewBatch({ initialProduct, onSaved, onFlash }: Props) {
 
       <section className="card space-y-4">
         <div>
-          <label className="label">Localização</label>
-          <div className="mb-2 grid grid-cols-2 gap-2">
-            {LOCATIONS.map((l) => (
-              <button key={l} type="button" onClick={() => setLocation(l)}
-                className={`rounded-2xl border px-3 py-3 text-sm font-semibold ${location === l ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600'}`}>
-                {l}
-              </button>
-            ))}
-          </div>
-          <input className="input" placeholder="Outro local (campo livre)" value={location} onChange={(e) => setLocation(e.target.value)} />
-        </div>
-
-        <div>
           <label className="label">Quantidade</label>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setQty(Math.max(1, qty - 1))} className="btn-ghost !h-14 !w-14 shrink-0 !p-0"><Minus /></button>
@@ -180,7 +165,7 @@ export default function NewBatch({ initialProduct, onSaved, onFlash }: Props) {
           <div className="grid grid-cols-2 gap-2">
             {UNIT_TYPES.map((u) => (
               <button key={u} type="button" onClick={() => setUnit(u)}
-                className={`rounded-2xl border px-3 py-3 text-sm font-semibold ${unit === u ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 bg-white text-slate-600'}`}>
+                className={'rounded-2xl border px-3 py-3 text-sm font-semibold ' + (unit === u ? 'border-primary bg-primary-light text-primary' : 'border-slate-200 bg-white text-slate-600')}>
                 {u}
               </button>
             ))}
