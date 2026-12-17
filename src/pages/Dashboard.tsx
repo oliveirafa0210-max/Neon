@@ -24,6 +24,12 @@ function getBucket(days: number): Exclude<TabFilter, 'all'> {
   return 'more'
 }
 
+function fmtDateTime(iso: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
 const BUCKET_STYLE: Record<Exclude<TabFilter, 'all'>, { label: string; bar: string; chip: string }> = {
   expired: { label: 'Vencido', bar: 'border-l-red-600', chip: 'bg-red-100 text-red-700' },
   '15d': { label: 'Até 15 dias', bar: 'border-l-orange-500', chip: 'bg-orange-100 text-orange-700' },
@@ -36,6 +42,7 @@ export default function Dashboard({ name, onNew }: Props) {
   const [batches, setBatches] = useState<Batch[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<TabFilter>('expired')
+  const [storeFilter, setStoreFilter] = useState<string>('all')
   const [q, setQ] = useState('')
   const [scanning, setScanning] = useState(false)
   const [editing, setEditing] = useState<Batch | null>(null)
@@ -66,14 +73,27 @@ export default function Dashboard({ name, onNew }: Props) {
     [batches],
   )
 
+  const stores = useMemo(() => {
+    const s = new Set<string>(['Barracão', 'Loja 1', 'Loja 2'])
+    batches.forEach((b) => {
+      if (b.created_by) s.add(b.created_by)
+      if (b.updated_by) s.add(b.updated_by)
+    })
+    return Array.from(s)
+  }, [batches])
+
   const counts = useMemo(() => {
     const c = { expired: 0, '15d': 0, '30d': 0, '45d': 0, more: 0 }
-    rows.forEach((r) => c[r.bucket]++)
+    rows.forEach((r) => {
+      if (storeFilter !== 'all' && r.b.created_by !== storeFilter && r.b.updated_by !== storeFilter) return
+      c[r.bucket]++
+    })
     return c
-  }, [rows])
+  }, [rows, storeFilter])
 
   const filtered = rows.filter((r) => {
     if (filter !== 'all' && r.bucket !== filter) return false
+    if (storeFilter !== 'all' && r.b.created_by !== storeFilter && r.b.updated_by !== storeFilter) return false
     if (!q.trim()) return true
     const term = q.trim().toLowerCase()
     return (r.b.products?.name ?? '').toLowerCase().includes(term) || (r.b.products?.barcode ?? '').includes(q.trim())
@@ -84,9 +104,9 @@ export default function Dashboard({ name, onNew }: Props) {
     const res =
       nq <= 0
         ? await supabase.from('batches').delete().eq('id', b.id)
-        : await supabase.from('batches').update({ quantity: nq }).eq('id', b.id)
+        : await supabase.from('batches').update({ quantity: nq, updated_by: name, updated_at: new Date().toISOString() }).eq('id', b.id)
     if (res.error) return flash(res.error.message)
-    flash(nq <= 0 ? 'Último item baixado. Lote removido.' : 'Baixa de 1 registrada.')
+    flash(nq <= 0 ? 'Último item baixado. Lote removido.' : 'Baixa de 1 registrada por ' + name + '.')
     load()
   }
 
@@ -126,8 +146,8 @@ export default function Dashboard({ name, onNew }: Props) {
     <div className="mx-auto max-w-3xl space-y-5 px-4 pb-28 pt-4 md:pb-8 md:pt-24">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-800">Olá, {name.split(' ')[0]}!</h2>
-          <p className="text-sm text-slate-500">Controle de validade por prazo</p>
+          <h2 className="text-xl font-extrabold text-slate-800">Unidade: {name}</h2>
+          <p className="text-sm text-slate-500">Controle de validade compartilhado</p>
         </div>
         <button
           onClick={() => setFilter(filter === 'all' ? 'expired' : 'all')}
@@ -140,6 +160,25 @@ export default function Dashboard({ name, onNew }: Props) {
       <button onClick={onNew} className="btn-primary w-full">
         <PackagePlus size={22} /> + Cadastrar Validade / Lote
       </button>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-semibold text-slate-500 mr-1">Unidade:</span>
+        <button
+          onClick={() => setStoreFilter('all')}
+          className={'rounded-full px-3 py-1 text-xs font-semibold ' + (storeFilter === 'all' ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-slate-600')}
+        >
+          Todas
+        </button>
+        {stores.map((st) => (
+          <button
+            key={st}
+            onClick={() => setStoreFilter(st)}
+            className={'rounded-full px-3 py-1 text-xs font-semibold ' + (storeFilter === st ? 'bg-primary text-white' : 'bg-white border border-slate-200 text-slate-600')}
+          >
+            {st}
+          </button>
+        ))}
+      </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tabs.map((c) => (
@@ -212,7 +251,13 @@ export default function Dashboard({ name, onNew }: Props) {
                   <div className="flex items-center gap-1 text-slate-600"><MapPin size={14} />{b.location || '—'}</div>
                   <div className="flex items-center gap-1 text-slate-600"><Hash size={14} />Lote: {b.batch_number || '—'}</div>
                 </div>
-                <p className="mt-2 text-xs text-slate-400">Cadastrado por {b.created_by || '—'}</p>
+
+                <div className="mt-2 space-y-0.5 text-xs text-slate-500">
+                  <div>Cadastrado por: <strong className="text-slate-700">{b.created_by || '—'}</strong></div>
+                  {b.updated_by && (
+                    <div>Última alteração: <strong className="text-primary">{b.updated_by}</strong> ({fmtDateTime(b.updated_at)})</div>
+                  )}
+                </div>
 
                 <div className="mt-3 grid grid-cols-3 gap-2">
                   <button onClick={() => baixa(b)} className="btn-primary !py-3 !text-sm"><Minus size={16} /> Dar Baixa (-1)</button>
@@ -226,7 +271,7 @@ export default function Dashboard({ name, onNew }: Props) {
       )}
 
       {scanning && <BarcodeScanner onClose={() => setScanning(false)} onResult={(code) => { setScanning(false); setQ(code) }} />}
-      {editing && <EditBatchModal batch={editing} onClose={() => setEditing(null)} onSaved={() => { flash('Lote atualizado.'); load() }} onError={flash} />}
+      {editing && <EditBatchModal batch={editing} userName={name} onClose={() => setEditing(null)} onSaved={() => { flash('Lote atualizado por ' + name + '.'); load() }} onError={flash} />}
       <Toast msg={toast} />
     </div>
   )
