@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import type { Batch } from '../lib/types'
-import { LOCATIONS, UNIT_TYPES } from '../lib/utils'
+import { UNIT_TYPES } from '../lib/utils'
 
 interface Props {
   batch: Batch
@@ -16,7 +16,6 @@ export default function EditBatchModal({ batch, userName, onSaved, onClose, onEr
   const [date, setDate] = useState(batch.expiration_date)
   const [qty, setQty] = useState(String(batch.quantity))
   const [unit, setUnit] = useState(batch.unit_type || UNIT_TYPES[0])
-  const [location, setLocation] = useState(batch.location || '')
   const [lot, setLot] = useState(batch.batch_number || '')
   const [saving, setSaving] = useState(false)
 
@@ -31,7 +30,6 @@ export default function EditBatchModal({ batch, userName, onSaved, onClose, onEr
         expiration_date: date,
         quantity: q,
         unit_type: unit,
-        location: location || null,
         batch_number: lot || null,
         updated_by: userName,
         updated_at: new Date().toISOString(),
@@ -75,19 +73,7 @@ export default function EditBatchModal({ batch, userName, onSaved, onClose, onEr
             </div>
           </div>
           <div>
-            <label className="label">Localização</label>
-            <div className="mb-2 flex flex-wrap gap-2">
-              {LOCATIONS.map((l) => (
-                <button key={l} type="button" onClick={() => setLocation(l)}
-                  className={'rounded-full border px-3 py-1.5 text-xs font-medium ' + (location === l ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600')}>
-                  {l}
-                </button>
-              ))}
-            </div>
-            <input className="input" placeholder="Ou digite outra" value={location} onChange={(e) => setLocation(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Número do lote</label>
+            <label className="label">Número do lote (opcional)</label>
             <input className="input" value={lot} onChange={(e) => setLot(e.target.value)} />
           </div>
         </div>
