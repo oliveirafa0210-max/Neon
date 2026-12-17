@@ -16,6 +16,8 @@ export interface Batch {
   batch_number: string | null
   location: string | null
   created_by: string | null
+  updated_by: string | null
+  updated_at: string | null
   products?: Product | null
 }
 
